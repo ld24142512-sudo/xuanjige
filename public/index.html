@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>玄機閣</title>
+<link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void:   #09060f;
+  --deep:   #110c1e;
+  --mid:    #1a1230;
+  --purple: #2d1f52;
+  --acc:    #6b3fa0;
+  --acc2:   #8b5fc0;
+  --silver: #c8d4e8;
+  --silver2:#e8eef8;
+  --gold:   #b8965a;
+  --gold2:  #d4b07a;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden; background:var(--void); }
+
+body {
+  font-family:'Noto Serif SC',serif;
+  color:var(--silver);
+  display:flex; flex-direction:column;
+  /* Full viewport */
+  position:fixed; inset:0;
+}
+
+/* ── SPLASH SCREEN ── */
+#splash {
+  position:fixed; inset:0; z-index:999;
+  background:var(--void);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  transition:opacity 0.8s ease, visibility 0.8s ease;
+}
+#splash.hide { opacity:0; visibility:hidden; pointer-events:none; }
+
+.splash-rings {
+  position:relative; width:140px; height:140px; margin-bottom:40px;
+}
+.splash-ring {
+  position:absolute; border-radius:50%; border:1px solid transparent;
+}
+.splash-ring:nth-child(1){
+  inset:0; border-top-color:var(--acc); border-right-color:var(--acc);
+  animation:spin 2s linear infinite;
+}
+.splash-ring:nth-child(2){
+  inset:14px; border-bottom-color:var(--gold); border-left-color:var(--gold);
+  animation:spin 1.4s linear infinite reverse;
+}
+.splash-ring:nth-child(3){
+  inset:28px; border-top-color:rgba(200,212,232,0.3);
+  animation:spin 3s linear infinite;
+}
+.splash-ring:nth-child(4){
+  inset:42px; border-right-color:rgba(184,150,90,0.4);
+  animation:spin 2.5s linear infinite reverse;
+}
+.splash-core {
+  position:absolute; inset:52px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Zhi Mang Xing',cursive; font-size:28px;
+  color:var(--silver2);
+  animation:corePulse 2s ease-in-out infinite;
+}
+@keyframes corePulse { 0%,100%{opacity:.7;transform:scale(.95)} 50%{opacity:1;transform:scale(1)} }
+
+.splash-title {
+  font-family:'Zhi Mang Xing',cursive;
+  font-size:42px; letter-spacing:.35em;
+  background:linear-gradient(180deg,var(--silver2),var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  filter:drop-shadow(0 0 24px rgba(107,63,160,.8));
+  animation:shimmer 3s ease-in-out infinite;
+}
+.splash-sub {
+  font-family:'ZCOOL XiaoWei',serif;
+  font-size:12px; letter-spacing:.5em;
+  color:rgba(200,212,232,.3); margin-top:10px;
+}
+.splash-dots {
+  display:flex; gap:6px; margin-top:36px;
+}
+.splash-dot {
+  width:5px; height:5px; border-radius:50%;
+  background:var(--acc); opacity:.3;
+  animation:dotPulse 1.4s ease-in-out infinite;
+}
+.splash-dot:nth-child(2){ animation-delay:.2s; }
+.splash-dot:nth-child(3){ animation-delay:.4s; }
+@keyframes dotPulse { 0%,100%{opacity:.3;transform:scale(1)} 50%{opacity:1;transform:scale(1.4)} }
+@keyframes shimmer  { 0%,100%{filter:drop-shadow(0 0 24px rgba(107,63,160,.8))} 50%{filter:drop-shadow(0 0 40px rgba(107,63,160,1)) drop-shadow(0 0 16px rgba(184,150,90,.4))} }
+@keyframes spin     { to{transform:rotate(360deg)} }
+
+/* ── BG CANVAS ── */
+#bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.45; }
+
+/* ── MAIN LAYOUT ── */
+#app {
+  position:relative; z-index:10;
+  flex:1; display:flex; flex-direction:column;
+  padding-top:calc(var(--safe-top) + 0px);
+  padding-bottom:0;
+  overflow:hidden;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  padding:16px 20px 10px;
+  position:relative;
+}
+.topbar-title {
+  font-family:'Zhi Mang Xing',cursive; font-size:26px; letter-spacing:.3em;
+  background:linear-gradient(135deg,var(--silver2),var(--gold2));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.topbar::after {
+  content:''; position:absolute; bottom:0; left:20px; right:20px; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(107,63,160,.6),transparent);
+}
+
+/* ── SCROLL AREA ── */
+.scroll-area {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:16px 16px 0;
+}
+.scroll-area::-webkit-scrollbar { display:none; }
+
+/* ── BOTTOM TAB ── */
+.tabbar {
+  flex-shrink:0;
+  display:flex;
+  background:rgba(9,6,15,.95);
+  border-top:1px solid rgba(107,63,160,.3);
+  padding-bottom:calc(var(--safe-bot) + 4px);
+  backdrop-filter:blur(20px);
+  position:relative; z-index:20;
+}
+.tabbar::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(107,63,160,.8),rgba(184,150,90,.4),transparent);
+}
+.tab-item {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10px 4px 8px; gap:4px;
+  background:none; border:none; cursor:pointer;
+  transition:all .3s; position:relative;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab-item::after {
+  content:''; position:absolute; top:0; left:25%; right:25%; height:2px;
+  background:var(--acc); transform:scaleX(0); transition:transform .3s;
+  border-radius:0 0 2px 2px;
+}
+.tab-item.active::after { transform:scaleX(1); }
+.tab-icon { font-size:20px; transition:transform .3s; line-height:1; }
+.tab-item.active .tab-icon { transform:scale(1.15); filter:drop-shadow(0 0 6px rgba(107,63,160,.8)); }
+.tab-label {
+  font-family:'ZCOOL XiaoWei',serif; font-size:10px; letter-spacing:.12em;
+  color:rgba(200,212,232,.3); transition:color .3s;
+}
+.tab-item.active .tab-label { color:var(--silver2); }
+
+/* ── PANELS ── */
+.panel { display:none; }
+.panel.active { display:block; animation:panelIn .4s cubic-bezier(.16,1,.3,1); }
+@keyframes panelIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+
+/* ── API BAR ── */
+.apibar {
+  background:rgba(13,10,20,.8); border:1px solid rgba(107,63,160,.2);
+  border-radius:4px; padding:12px 14px; margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+.apibar input {
+  flex:1; background:transparent; border:none; outline:none;
+  font-family:monospace; font-size:12px; color:var(--silver);
+}
+.apibar input::placeholder { color:rgba(200,212,232,.2); font-size:11px; }
+.apibar-label { font-size:10px; color:rgba(184,150,90,.5); letter-spacing:.15em; white-space:nowrap; }
+
+/* ── CARD ── */
+.card {
+  background:linear-gradient(145deg,rgba(26,18,48,.95),rgba(13,10,20,.98));
+  border:1px solid rgba(107,63,160,.3); border-radius:4px;
+  padding:24px 20px; margin-bottom:14px; position:relative; overflow:hidden;
+}
+.card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(107,63,160,.8),rgba(184,150,90,.3),transparent);
+}
+.card-title {
+  font-family:'ZCOOL XiaoWei',serif; font-size:17px; letter-spacing:.18em;
+  color:var(--silver2); margin-bottom:5px;
+  display:flex; align-items:center; gap:8px;
+}
+.card-title::before { content:''; width:3px; height:16px; background:linear-gradient(var(--acc),var(--gold)); border-radius:2px; flex-shrink:0; }
+.card-sub { font-size:11px; color:rgba(200,212,232,.3); letter-spacing:.1em; margin-bottom:22px; padding-left:11px; }
+
+/* FORM */
+.fg { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+.fg label { font-family:'ZCOOL XiaoWei',serif; font-size:10px; letter-spacing:.2em; color:rgba(184,150,90,.6); }
+.fg input,.fg select,.fg textarea {
+  padding:10px 12px;
+  background:rgba(9,6,15,.7); border:1px solid rgba(107,63,160,.25); border-radius:2px;
+  font-family:'Noto Serif SC',serif; font-size:14px; color:var(--silver2);
+  outline:none; transition:border-color .2s; width:100%; -webkit-appearance:none;
+}
+.fg select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(107,63,160,.5)'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:28px; }
+.fg input::placeholder,.fg textarea::placeholder { color:rgba(200,212,232,.2); }
+.fg input:focus,.fg select:focus,.fg textarea:focus { border-color:rgba(107,63,160,.7); }
+.fg textarea { height:70px; resize:none; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* RIPPLE BTN */
+.btn-primary {
+  width:100%; padding:14px; margin-top:20px;
+  background:linear-gradient(135deg,rgba(107,63,160,.85),rgba(75,40,120,.95));
+  border:1px solid rgba(107,63,160,.6); border-radius:2px;
+  color:var(--silver2); font-family:'ZCOOL XiaoWei',serif;
+  font-size:16px; letter-spacing:.35em; cursor:pointer;
+  position:relative; overflow:hidden; transition:box-shadow .3s;
+}
+.btn-primary:active { box-shadow:0 0 30px rgba(107,63,160,.6); }
+.btn-primary:disabled { opacity:.4; }
+.ripple-circle {
+  position:absolute; border-radius:50%;
+  background:rgba(255,255,255,.15);
+  transform:scale(0); animation:ripple .6s linear;
+  pointer-events:none;
+}
+@keyframes ripple { to{transform:scale(4);opacity:0} }
+
+.btn-ghost {
+  width:100%; padding:11px; margin-top:10px;
+  background:transparent; border:1px solid rgba(107,63,160,.2); border-radius:2px;
+  color:rgba(200,212,232,.35); font-family:'ZCOOL XiaoWei',serif;
+  font-size:13px; letter-spacing:.2em; cursor:pointer; transition:all .25s;
+}
+.btn-ghost:active { border-color:rgba(107,63,160,.5); color:rgba(200,212,232,.6); }
+
+/* ── LOADING ── */
+.loading-wrap { display:none; text-align:center; padding:60px 0; }
+.loading-wrap.show { display:block; animation:panelIn .3s ease; }
+.hex-loader { position:relative; width:72px; height:72px; margin:0 auto 24px; }
+.hex-r {
+  position:absolute; border-radius:50%; border:1px solid transparent;
+}
+.hex-r:nth-child(1){ inset:0; border-top-color:var(--acc); border-right-color:var(--acc); animation:spin 1.8s linear infinite; }
+.hex-r:nth-child(2){ inset:12px; border-bottom-color:var(--gold); border-left-color:var(--gold); animation:spin 1.2s linear infinite reverse; }
+.hex-r:nth-child(3){ inset:24px; border-top-color:rgba(200,212,232,.4); animation:spin 2.4s linear infinite; }
+.hex-c { position:absolute; inset:32px; display:flex; align-items:center; justify-content:center; font-family:'Zhi Mang Xing',cursive; font-size:14px; color:var(--silver); animation:corePulse 2s ease-in-out infinite; }
+.loading-text { font-family:'ZCOOL XiaoWei',serif; font-size:16px; letter-spacing:.3em; color:var(--silver); animation:corePulse 2s ease-in-out infinite; }
+.loading-sub { font-size:11px; color:rgba(200,212,232,.25); margin-top:6px; letter-spacing:.15em; }
+
+/* ── RESULT / SCROLL REVEAL ── */
+.result-wrap { display:none; }
+.result-wrap.show { display:block; }
+
+/* 卷轴容器 */
+.scroll-reveal {
+  position:relative; overflow:hidden;
+  margin-bottom:14px;
+}
+.scroll-top-rod, .scroll-bot-rod {
+  height:14px; border-radius:3px;
+  background:linear-gradient(90deg, rgba(107,63,160,.6), rgba(184,150,90,.4), rgba(107,63,160,.6));
+  box-shadow:0 2px 8px rgba(0,0,0,.5);
+  position:relative; z-index:2;
+}
+.scroll-body {
+  background:linear-gradient(160deg,rgba(22,15,40,.97),rgba(10,8,18,.98));
+  border-left:1px solid rgba(107,63,160,.3);
+  border-right:1px solid rgba(107,63,160,.3);
+  padding:20px 18px;
+  transform-origin:top center;
+  /* starts rolled up */
+  transform:scaleY(0);
+  opacity:0;
+  transition:transform .7s cubic-bezier(.16,1,.3,1), opacity .5s ease;
+}
+.scroll-body.unrolled { transform:scaleY(1); opacity:1; }
+.scroll-body.unrolled .scroll-content { animation:fadeWordsIn .8s ease .3s both; }
+@keyframes fadeWordsIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+.block-label {
+  font-family:'ZCOOL XiaoWei',serif; font-size:10px; letter-spacing:.35em;
+  color:rgba(184,150,90,.55); margin-bottom:12px;
+  display:flex; align-items:center; gap:6px;
+}
+.block-label::before { content:'▸'; color:var(--acc); font-size:9px; }
+
+.block-text {
+  font-size:14px; line-height:2.2; color:rgba(200,212,232,.82);
+  text-align:justify; white-space:pre-wrap;
+}
+.streaming-cursor::after {
+  content:'▌'; animation:blink .6s step-end infinite;
+  color:var(--acc); font-size:11px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* 八字柱 */
+.result-meta-wrap { text-align:center; padding:20px 0 16px; }
+.result-main-name {
+  font-family:'Zhi Mang Xing',cursive; font-size:26px; letter-spacing:.3em;
+  background:linear-gradient(135deg,var(--silver2),var(--gold2));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.result-sub-meta { font-size:10px; color:rgba(200,212,232,.25); letter-spacing:.15em; margin-top:5px; }
+.pillars { display:flex; justify-content:center; gap:4px; margin:16px 0 4px; flex-wrap:wrap; }
+.pillar {
+  display:flex; flex-direction:column; align-items:center;
+  width:50px; border:1px solid rgba(107,63,160,.4);
+  background:linear-gradient(180deg,rgba(26,18,48,.9),rgba(9,6,15,.95));
+  position:relative; overflow:hidden;
+}
+.pillar::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--acc),transparent); }
+.pillar-l { font-size:9px; color:rgba(184,150,90,.45); padding:5px 0 3px; width:100%; text-align:center; border-bottom:1px solid rgba(107,63,160,.2); letter-spacing:.1em; }
+.pillar-g { font-family:'Zhi Mang Xing',cursive; font-size:24px; color:var(--silver2); padding:6px 0 2px; line-height:1; }
+.pillar-z { font-family:'Zhi Mang Xing',cursive; font-size:20px; color:var(--gold); padding:2px 0 8px; line-height:1; }
+
+/* 付费墙 */
+.paywall {
+  background:linear-gradient(145deg,rgba(20,14,36,.98),rgba(9,6,15,1));
+  border:1px solid rgba(107,63,160,.4); border-radius:4px;
+  padding:28px 20px; margin-bottom:14px; text-align:center; position:relative; overflow:hidden;
+}
+.paywall::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--acc),var(--gold),var(--acc),transparent); }
+.pw-glow { position:absolute; width:180px; height:180px; background:radial-gradient(circle,rgba(107,63,160,.12),transparent 70%); top:50%; left:50%; transform:translate(-50%,-50%); animation:glowPulse 4s ease-in-out infinite; pointer-events:none; }
+@keyframes glowPulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+.pw-icon { font-size:32px; margin-bottom:12px; }
+.pw-title { font-family:'ZCOOL XiaoWei',serif; font-size:18px; letter-spacing:.2em; color:var(--silver2); margin-bottom:8px; }
+.pw-desc { font-size:12px; color:rgba(200,212,232,.3); line-height:2; margin-bottom:20px; }
+.pw-tags { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:22px; }
+.pw-tag { padding:3px 12px; border:1px solid rgba(107,63,160,.3); font-size:11px; color:rgba(200,212,232,.4); border-radius:20px; }
+.pw-btn {
+  padding:13px 40px;
+  background:linear-gradient(135deg,var(--acc),rgba(75,40,120,1),var(--acc));
+  background-size:200% 100%; animation:btnShift 4s linear infinite;
+  border:1px solid rgba(184,150,90,.35); border-radius:2px;
+  font-family:'ZCOOL XiaoWei',serif; font-size:16px; letter-spacing:.25em;
+  color:var(--silver2); cursor:pointer; transition:box-shadow .3s;
+}
+@keyframes btnShift { 0%{background-position:0%} 50%{background-position:100%} 100%{background-position:0%} }
+.pw-btn:active { box-shadow:0 0 30px rgba(107,63,160,.6); }
+.pw-price { font-size:11px; color:rgba(200,212,232,.25); margin-top:8px; letter-spacing:.15em; }
+
+/* ── TAROT ── */
+.tarot-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0 20px; }
+.tarot-card {
+  aspect-ratio:3/4.8;
+  background:linear-gradient(160deg,rgba(26,18,48,.95),rgba(9,6,15,1));
+  border:1px solid rgba(107,63,160,.3); border-radius:6px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; position:relative; overflow:hidden; gap:5px;
+  transition:border-color .3s, box-shadow .3s;
+}
+.tarot-card::before { content:''; position:absolute; inset:2px; border:1px solid rgba(107,63,160,.1); border-radius:4px; }
+.tarot-card.selected { border-color:var(--gold); box-shadow:0 0 16px rgba(184,150,90,.3); }
+.tarot-card.selected::after {
+  content:attr(data-pos); position:absolute; bottom:0; left:0; right:0;
+  background:rgba(184,150,90,.2); font-size:9px; text-align:center; padding:3px 0;
+  color:var(--gold2); letter-spacing:.1em; font-family:'ZCOOL XiaoWei',serif;
+}
+.t-sym { font-size:28px; line-height:1; }
+.t-name { font-family:'ZCOOL XiaoWei',serif; font-size:10px; color:rgba(200,212,232,.35); }
+.tarot-hint { text-align:center; font-size:11px; color:rgba(200,212,232,.3); letter-spacing:.15em; margin-bottom:16px; }
+.tarot-q {
+  width:100%; padding:11px 14px; margin-bottom:16px;
+  background:rgba(9,6,15,.8); border:1px solid rgba(107,63,160,.25); border-radius:2px;
+  font-family:'Noto Serif SC',serif; font-size:13px; color:var(--silver);
+  outline:none; transition:border-color .2s;
+}
+.tarot-q::placeholder { color:rgba(200,212,232,.2); }
+.tarot-q:focus { border-color:rgba(107,63,160,.6); }
+
+/* ── XINGZUO ── */
+.sign-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:20px; }
+.sign-btn {
+  padding:12px 4px; background:rgba(9,6,15,.8);
+  border:1px solid rgba(107,63,160,.2); border-radius:3px;
+  color:rgba(200,212,232,.35); font-family:'ZCOOL XiaoWei',serif; font-size:12px;
+  cursor:pointer; transition:all .25s;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+}
+.sign-icon-big { font-size:20px; line-height:1; }
+.sign-btn.active, .sign-btn:active { background:rgba(107,63,160,.15); border-color:rgba(107,63,160,.6); color:var(--silver2); }
+
+/* ── 紫微 coming soon ── */
+.coming-card {
+  background:linear-gradient(145deg,rgba(26,18,48,.9),rgba(9,6,15,.95));
+  border:1px solid rgba(107,63,160,.25); border-radius:4px;
+  padding:48px 24px; text-align:center;
+}
+.coming-icon { font-size:48px; margin-bottom:16px; opacity:.4; }
+.coming-text { font-family:'ZCOOL XiaoWei',serif; font-size:16px; letter-spacing:.2em; color:rgba(200,212,232,.3); }
+
+/* padding bottom for scroll area so content clears tabbar */
+.scroll-area { padding-bottom:20px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-rings">
+    <div class="splash-ring"></div><div class="splash-ring"></div>
+    <div class="splash-ring"></div><div class="splash-ring"></div>
+    <div class="splash-core">命</div>
+  </div>
+  <div class="splash-title">玄機閣</div>
+  <div class="splash-sub">觀天地之道 · 推命理之機</div>
+  <div class="splash-dots">
+    <div class="splash-dot"></div><div class="splash-dot"></div><div class="splash-dot"></div>
+  </div>
+</div>
+
+<!-- BG -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-title">玄機閣</div>
+  </div>
+
+  <!-- SCROLL CONTENT -->
+  <div class="scroll-area" id="scroll-area">
+
+
+
+    <!-- ===== 八字 ===== -->
+    <div id="panel-bazi" class="panel active">
+      <div id="bazi-form">
+        <div class="card">
+          <div class="card-title">生辰八字排盘</div>
+          <div class="card-sub">信息越真实，推算越精准</div>
+          <div class="row2">
+            <div class="fg"><label>姓　名</label><input type="text" id="bazi-name" placeholder="请输入姓名"></div>
+            <div class="fg"><label>性　别</label><select id="bazi-gender"><option>男</option><option>女</option></select></div>
+          </div>
+          <div class="row2">
+            <div class="fg"><label>出生日期</label><input type="date" id="bazi-date"></div>
+            <div class="fg">
+              <label>出生时辰</label>
+              <select id="bazi-time">
+                <option value="子时">子时 23–01</option><option value="丑时">丑时 01–03</option>
+                <option value="寅时">寅时 03–05</option><option value="卯时">卯时 05–07</option>
+                <option value="辰时">辰时 07–09</option><option value="巳时" selected>巳时 09–11</option>
+                <option value="午时">午时 11–13</option><option value="未时">未时 13–15</option>
+                <option value="申时">申时 15–17</option><option value="酉时">酉时 17–19</option>
+                <option value="戌时">戌时 19–21</option><option value="亥时">亥时 21–23</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg">
+            <label>关注方向</label>
+            <select id="bazi-concern">
+              <option>综合运势</option><option>事业与财运</option>
+              <option>感情与婚姻</option><option>健康与家庭</option><option>2026年流年运势</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="startBazi(event)">推 演 命 盘</button>
+        </div>
+      </div>
+
+      <div class="loading-wrap" id="bazi-loading">
+        <div class="hex-loader"><div class="hex-r"></div><div class="hex-r"></div><div class="hex-r"></div><div class="hex-c">易</div></div>
+        <div class="loading-text" id="loading-step">天干地支推演中</div>
+        <div class="loading-sub">正在为您推算命盘格局……</div>
+      </div>
+
+      <div class="result-wrap" id="bazi-result">
+        <!-- 命盘信息 -->
+        <div class="result-meta-wrap">
+          <div class="result-main-name" id="res-name"></div>
+          <div class="result-sub-meta" id="res-meta"></div>
+          <div class="pillars" id="bazi-pillars"></div>
+        </div>
+
+        <!-- 卷轴1：命局总论 -->
+        <div class="scroll-reveal" id="scroll1">
+          <div class="scroll-top-rod"></div>
+          <div class="scroll-body" id="scroll-body1">
+            <div class="scroll-content">
+              <div class="block-label">命局总论 · AI深度解读</div>
+              <div class="block-text" id="res-overview"></div>
+            </div>
+          </div>
+          <div class="scroll-bot-rod"></div>
+        </div>
+
+        <!-- 卷轴2：近期运势 -->
+        <div class="scroll-reveal" id="scroll2">
+          <div class="scroll-top-rod"></div>
+          <div class="scroll-body" id="scroll-body2">
+            <div class="scroll-content">
+              <div class="block-label">近期运势 · 2026流年</div>
+              <div class="block-text" id="res-year"></div>
+            </div>
+          </div>
+          <div class="scroll-bot-rod"></div>
+        </div>
+
+        <!-- 付费墙 -->
+        <div class="paywall">
+          <div class="pw-glow"></div>
+          <div class="pw-icon">🔮</div>
+          <div class="pw-title">深度命盘全解</div>
+          <div class="pw-desc">完整报告涵盖您命局的所有秘密<br>解锁后永久保存，随时查阅</div>
+          <div class="pw-tags">
+            <span class="pw-tag">十年大运走势</span><span class="pw-tag">财富格局</span>
+            <span class="pw-tag">感情婚姻详批</span><span class="pw-tag">事业贵人</span>
+            <span class="pw-tag">健康注意事项</span><span class="pw-tag">最佳行动日</span>
+          </div>
+          <button class="pw-btn" onclick="alert('支付系统接入中！')">解 锁 完 整 命 盘</button>
+          <div class="pw-price">¥ 38 · 一次付费 永久查看</div>
+        </div>
+        <button class="btn-ghost" onclick="resetBazi()">重 新 起 卦</button>
+      </div>
+    </div>
+
+    <!-- ===== 紫微 ===== -->
+    <div id="panel-ziwei" class="panel">
+      <div class="coming-card">
+        <div class="coming-icon">🌌</div>
+        <div class="coming-text">紫微斗数精准版<br>即将开放</div>
+      </div>
+    </div>
+
+    <!-- ===== 塔罗 ===== -->
+    <div id="panel-tarot" class="panel">
+      <div id="tarot-form">
+        <div class="card">
+          <div class="card-title">塔罗占卜</div>
+          <div class="card-sub">凭直觉选择三张牌 · 过去 · 现在 · 未来</div>
+          <input class="tarot-q" id="tarot-q" type="text" placeholder="默念您想询问的问题……">
+          <div class="tarot-grid" id="tarot-deck"></div>
+          <div class="tarot-hint" id="tarot-hint">请选择 3 张牌</div>
+          <button class="btn-primary" id="tarot-btn" onclick="startTarot(event)" disabled>揭 示 牌 义</button>
+        </div>
+      </div>
+      <div class="loading-wrap" id="tarot-loading">
+        <div class="hex-loader"><div class="hex-r"></div><div class="hex-r"></div><div class="hex-r"></div><div class="hex-c">塔</div></div>
+        <div class="loading-text">星光交织中</div>
+        <div class="loading-sub">牌阵正在揭示您的轨迹……</div>
+      </div>
+      <div class="result-wrap" id="tarot-result">
+        <div class="scroll-reveal" id="scroll-tarot">
+          <div class="scroll-top-rod"></div>
+          <div class="scroll-body" id="scroll-body-tarot">
+            <div class="scroll-content">
+              <div class="block-label">三牌阵解读 · AI占卜</div>
+              <div class="block-text" id="tarot-reading"></div>
+            </div>
+          </div>
+          <div class="scroll-bot-rod"></div>
+        </div>
+        <button class="btn-ghost" onclick="resetTarot()">重 新 占 卜</button>
+      </div>
+    </div>
+
+    <!-- ===== 星座 ===== -->
+    <div id="panel-xingzuo" class="panel">
+      <div id="xingzuo-form">
+        <div class="card">
+          <div class="card-title">星座运势</div>
+          <div class="card-sub">选择星座，获取本周深度运势解读</div>
+          <div class="sign-grid">
+            <button class="sign-btn" onclick="selectSign(this,'白羊座')"><span class="sign-icon-big">♈</span>白羊</button>
+            <button class="sign-btn" onclick="selectSign(this,'金牛座')"><span class="sign-icon-big">♉</span>金牛</button>
+            <button class="sign-btn" onclick="selectSign(this,'双子座')"><span class="sign-icon-big">♊</span>双子</button>
+            <button class="sign-btn" onclick="selectSign(this,'巨蟹座')"><span class="sign-icon-big">♋</span>巨蟹</button>
+            <button class="sign-btn" onclick="selectSign(this,'狮子座')"><span class="sign-icon-big">♌</span>狮子</button>
+            <button class="sign-btn" onclick="selectSign(this,'处女座')"><span class="sign-icon-big">♍</span>处女</button>
+            <button class="sign-btn" onclick="selectSign(this,'天秤座')"><span class="sign-icon-big">♎</span>天秤</button>
+            <button class="sign-btn" onclick="selectSign(this,'天蝎座')"><span class="sign-icon-big">♏</span>天蝎</button>
+            <button class="sign-btn" onclick="selectSign(this,'射手座')"><span class="sign-icon-big">♐</span>射手</button>
+            <button class="sign-btn" onclick="selectSign(this,'摩羯座')"><span class="sign-icon-big">♑</span>摩羯</button>
+            <button class="sign-btn" onclick="selectSign(this,'水瓶座')"><span class="sign-icon-big">♒</span>水瓶</button>
+            <button class="sign-btn" onclick="selectSign(this,'双鱼座')"><span class="sign-icon-big">♓</span>双鱼</button>
+          </div>
+          <button class="btn-primary" id="xingzuo-btn" onclick="startXingzuo(event)" disabled>查 看 本 周 运 势</button>
+        </div>
+      </div>
+      <div class="loading-wrap" id="xingzuo-loading">
+        <div class="hex-loader"><div class="hex-r"></div><div class="hex-r"></div><div class="hex-r"></div><div class="hex-c">星</div></div>
+        <div class="loading-text">星盘运转中</div>
+        <div class="loading-sub">正在解读本周星象……</div>
+      </div>
+      <div class="result-wrap" id="xingzuo-result">
+        <div class="result-meta-wrap">
+          <div class="result-main-name" id="xz-title"></div>
+          <div class="result-sub-meta">2026年第10周运势</div>
+        </div>
+        <div class="scroll-reveal" id="scroll-xz">
+          <div class="scroll-top-rod"></div>
+          <div class="scroll-body" id="scroll-body-xz">
+            <div class="scroll-content">
+              <div class="block-label">本周星座运势 · AI解读</div>
+              <div class="block-text" id="xz-reading"></div>
+            </div>
+          </div>
+          <div class="scroll-bot-rod"></div>
+        </div>
+        <button class="btn-ghost" onclick="resetXingzuo()">查 看 其 他 星 座</button>
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- BOTTOM TABBAR -->
+  <div class="tabbar">
+    <button class="tab-item active" onclick="switchTab('bazi',this)">
+      <span class="tab-icon">☯</span>
+      <span class="tab-label">八字</span>
+    </button>
+    <button class="tab-item" onclick="switchTab('ziwei',this)">
+      <span class="tab-icon">🌌</span>
+      <span class="tab-label">紫微</span>
+    </button>
+    <button class="tab-item" onclick="switchTab('tarot',this)">
+      <span class="tab-icon">🎴</span>
+      <span class="tab-label">塔罗</span>
+    </button>
+    <button class="tab-item" onclick="switchTab('xingzuo',this)">
+      <span class="tab-icon">✨</span>
+      <span class="tab-label">星座</span>
+    </button>
+  </div>
+</div>
+
+<script>
+// ── SPLASH ──
+window.addEventListener('load', () => {
+  setTimeout(() => document.getElementById('splash').classList.add('hide'), 2200);
+});
+
+// ── BG SMOKE ──
+(function(){
+  const c = document.getElementById('bg-canvas');
+  const ctx = c.getContext('2d');
+  function resize(){ c.width=window.innerWidth; c.height=window.innerHeight; }
+  resize(); window.addEventListener('resize',resize);
+  const pts = Array.from({length:8},()=>({
+    x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+    r:50+Math.random()*100, dx:(Math.random()-.5)*.25, dy:-(0.1+Math.random()*.2),
+    life:Math.random(), color:Math.random()>.5?'107,63,160':'184,150,90'
+  }));
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(p=>{
+      p.x+=p.dx; p.y+=p.dy; p.life-=.002;
+      if(p.life<0){p.life=1;p.x=Math.random()*c.width;p.y=c.height+40;}
+      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+      g.addColorStop(0,`rgba(${p.color},${p.life*.07})`);
+      g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── RIPPLE ──
+function addRipple(btn, e){
+  const rect = btn.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  const r = document.createElement('span');
+  r.className='ripple-circle';
+  r.style.cssText=`left:${x-20}px;top:${y-20}px;width:40px;height:40px`;
+  btn.appendChild(r);
+  r.addEventListener('animationend',()=>r.remove());
+}
+
+// ── UTILS ──
+function switchTab(name, btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('scroll-area').scrollTop=0;
+}
+
+
+
+// 卷轴展开动画
+async function unrollScroll(bodyId, delay=0){
+  return new Promise(resolve=>{
+    setTimeout(()=>{
+      const el=document.getElementById(bodyId);
+      el.classList.add('unrolled');
+      el.addEventListener('transitionend', resolve, {once:true});
+    }, delay);
+  });
+}
+
+async function streamText(el, text, ms=15){
+  el.textContent=''; el.classList.add('streaming-cursor');
+  for(let i=0;i<text.length;i++){
+    el.textContent+=text[i];
+    await new Promise(r=>setTimeout(r,ms));
+  }
+  el.classList.remove('streaming-cursor');
+}
+
+async function callClaude(sys, user){
+  // 调用自己的服务器接口，API Key 藏在服务器端
+  const res=await fetch('/api/chat',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      system: sys,
+      messages:[{role:'user',content:user}]
+    })
+  });
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||`错误${res.status}`);}
+  const d=await res.json();
+  return d.content.map(b=>b.text||'').join('');
+}
+
+// ── 八字 ──
+const TG=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const DZ=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+function calcBazi(y,m,d){
+  const days=Math.floor((new Date(y,m-1,d)-new Date(1900,0,1))/86400000);
+  return [
+    {label:'年柱',gan:TG[(y-4)%10],zhi:DZ[(y-4)%12]},
+    {label:'月柱',gan:TG[(y*12+m+1)%10],zhi:DZ[(m+1)%12]},
+    {label:'日柱',gan:TG[(days+40)%10],zhi:DZ[(days+40)%12]},
+  ];
+}
+
+async function startBazi(e){
+  addRipple(e.currentTarget,e);
+  const name=document.getElementById('bazi-name').value.trim()||'您';
+  const dateVal=document.getElementById('bazi-date').value;
+  const time=document.getElementById('bazi-time').value;
+  const concern=document.getElementById('bazi-concern').value;
+  const gender=document.getElementById('bazi-gender').value;
+  if(!dateVal){alert('请选择出生日期');return;}
+  const d=new Date(dateVal),y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate();
+  const bazi=calcBazi(y,m,dd);
+
+  document.getElementById('bazi-form').style.display='none';
+  document.getElementById('bazi-loading').classList.add('show');
+
+  const steps=['天干地支推演中','五行能量分析中','命格格局判定中','流年运势推算中'];
+  let si=0; const t=setInterval(()=>{ document.getElementById('loading-step').textContent=steps[++si%steps.length]; },900);
+
+  try{
+    const baziStr=bazi.map(b=>`${b.label}${b.gan}${b.zhi}`).join(' ')+` 时辰${time}`;
+    const sys=`你是精通中国传统命理的大师，擅长八字五行和流年推演。风格典雅而现代，有具体洞察，输出纯文本，不用markdown，适当换行。`;
+    const msg=`请为${name}（${gender}）八字解读。
+出生：${y}年${m}月${dd}日 ${time}　八字：${baziStr}　关注：${concern}
+输出两段，中间用"===近期运势==="分隔：
+第一段"命局总论"：命格特点、性格底色、人生格局，约150字。
+第二段"近期运势"：结合2026年丙午流年，具体分析与建议，约150字。`;
+
+    const full=await callClaude(sys,msg);
+    clearInterval(t);
+
+    document.getElementById('bazi-loading').classList.remove('show');
+    document.getElementById('bazi-result').classList.add('show');
+
+    // 八字柱渲染
+    document.getElementById('res-name').textContent=name+' 的命盘';
+    document.getElementById('res-meta').textContent=`${y}年${m}月${dd}日 ${time}`;
+    const tc=time.charAt(0);
+    document.getElementById('bazi-pillars').innerHTML=
+      [...bazi,{label:'时柱',gan:tc,zhi:tc}].map(b=>
+        `<div class="pillar"><div class="pillar-l">${b.label}</div><div class="pillar-g">${b.gan}</div><div class="pillar-z">${b.zhi}</div></div>`
+      ).join('');
+
+    const parts=full.split('===近期运势===');
+
+    // 卷轴1展开 → 写字
+    await unrollScroll('scroll-body1', 300);
+    await streamText(document.getElementById('res-overview'),(parts[0]||full).trim(),14);
+
+    // 卷轴2展开 → 写字
+    await unrollScroll('scroll-body2', 200);
+    if(parts[1]) await streamText(document.getElementById('res-year'),parts[1].trim(),14);
+
+    document.getElementById('scroll-area').scrollTop=0;
+  }catch(err){
+    clearInterval(t);
+    document.getElementById('bazi-loading').classList.remove('show');
+    document.getElementById('bazi-form').style.display='block';
+    alert('推算失败：'+err.message);
+  }
+}
+
+function resetBazi(){
+  document.getElementById('bazi-form').style.display='block';
+  ['bazi-result','bazi-loading'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  ['scroll-body1','scroll-body2'].forEach(id=>document.getElementById(id).classList.remove('unrolled'));
+  document.getElementById('res-overview').textContent='';
+  document.getElementById('res-year').textContent='';
+}
+
+// ── 塔罗 ──
+const DECK=[
+  {s:'🌟',n:'愚者'},{s:'🔮',n:'魔术师'},{s:'🌙',n:'女祭司'},{s:'🌸',n:'女皇'},
+  {s:'👑',n:'皇帝'},{s:'⚡',n:'恋人'},{s:'🎴',n:'战车'},{s:'⚖️',n:'正义'},
+  {s:'🕯️',n:'隐者'},{s:'🌊',n:'命运轮'},{s:'🦁',n:'力量'},{s:'🌈',n:'星星'},
+];
+let selCards=[], POS=['过去','现在','未来'];
+
+function initTarot(){
+  selCards=[];
+  const deck=[...DECK].sort(()=>Math.random()-.5).slice(0,9);
+  document.getElementById('tarot-deck').innerHTML=deck.map(c=>
+    `<div class="tarot-card" onclick="pickCard(this,'${c.n}')"><div class="t-sym">${c.s}</div><div class="t-name">${c.n}</div></div>`
+  ).join('');
+  document.getElementById('tarot-hint').textContent='请选择 3 张牌';
+  document.getElementById('tarot-btn').disabled=true;
+}
+
+function pickCard(el,name){
+  if(el.classList.contains('selected')){
+    el.classList.remove('selected'); el.removeAttribute('data-pos');
+    selCards=selCards.filter(n=>n!==name);
+  } else {
+    if(selCards.length>=3) return;
+    el.classList.add('selected'); el.setAttribute('data-pos',POS[selCards.length]);
+    selCards.push(name);
+  }
+  const left=3-selCards.length;
+  document.getElementById('tarot-hint').textContent=left>0?`还需选择 ${left} 张牌`:'三张已选，可以揭示';
+  document.getElementById('tarot-btn').disabled=left>0;
+}
+
+async function startTarot(e){
+  addRipple(e.currentTarget,e);
+  const q=document.getElementById('tarot-q').value.trim()||'近期整体运势';
+  document.getElementById('tarot-form').style.display='none';
+  document.getElementById('tarot-loading').classList.add('show');
+  try{
+    const sys=`你是神秘智慧的塔罗占卜师，风格神秘温暖，给出具体建议。纯文本输出。`;
+    const msg=`提问：${q}\n三牌：过去${selCards[0]} 现在${selCards[1]} 未来${selCards[2]}\n每张约80字，最后整体建议约80字。格式：【过去·${selCards[0]}】...【现在·${selCards[1]}】...【未来·${selCards[2]}】...【整体建议】...`;
+    const full=await callClaude(sys,msg);
+    document.getElementById('tarot-loading').classList.remove('show');
+    document.getElementById('tarot-result').classList.add('show');
+    await unrollScroll('scroll-body-tarot',300);
+    await streamText(document.getElementById('tarot-reading'),full.trim(),13);
+  }catch(err){
+    document.getElementById('tarot-loading').classList.remove('show');
+    document.getElementById('tarot-form').style.display='block';
+    alert('占卜失败：'+err.message);
+  }
+}
+
+function resetTarot(){
+  document.getElementById('tarot-form').style.display='block';
+  ['tarot-result','tarot-loading'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById('scroll-body-tarot').classList.remove('unrolled');
+  document.getElementById('tarot-reading').textContent='';
+  initTarot();
+}
+
+// ── 星座 ──
+let selSign=null;
+function selectSign(el,sign){
+  document.querySelectorAll('.sign-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); selSign=sign;
+  document.getElementById('xingzuo-btn').disabled=false;
+}
+
+async function startXingzuo(e){
+  addRipple(e.currentTarget,e);
+  if(!selSign)return;
+  document.getElementById('xingzuo-form').style.display='none';
+  document.getElementById('xingzuo-loading').classList.add('show');
+  try{
+    const sys=`你是专业占星师，风格洞察力强、具体实用。纯文本输出。`;
+    const msg=`为${selSign}解读2026年3月第二周（3月8–14日）运势。\n按四个方向，每个60-80字：\n【整体运势】【事业财运】【感情关系】【本周建议】`;
+    const full=await callClaude(sys,msg);
+    document.getElementById('xingzuo-loading').classList.remove('show');
+    document.getElementById('xingzuo-result').classList.add('show');
+    document.getElementById('xz-title').textContent=selSign+' 本周运势';
+    await unrollScroll('scroll-body-xz',300);
+    await streamText(document.getElementById('xz-reading'),full.trim(),13);
+  }catch(err){
+    document.getElementById('xingzuo-loading').classList.remove('show');
+    document.getElementById('xingzuo-form').style.display='block';
+    alert('失败：'+err.message);
+  }
+}
+
+function resetXingzuo(){
+  document.getElementById('xingzuo-form').style.display='block';
+  ['xingzuo-result','xingzuo-loading'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById('scroll-body-xz').classList.remove('unrolled');
+  document.getElementById('xz-reading').textContent='';
+  selSign=null;
+  document.querySelectorAll('.sign-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('xingzuo-btn').disabled=true;
+}
+
+initTarot();
+</script>
+</body>
+</html>
